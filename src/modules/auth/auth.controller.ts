@@ -41,7 +41,7 @@ const loginUser = catchAsync(async (req: Request, res: Response, next: NextFunct
 });
 
 const getMe = catchAsync(async (req: Request, res: Response, next: NextFunction) => {
-    const id = (req as any).user?.id as string;
+    const id = req.user?.id as string;
 
     const result = await authService.getMe(id);
 
