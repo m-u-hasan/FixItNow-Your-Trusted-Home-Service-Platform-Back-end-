@@ -88,7 +88,19 @@ const loginUser = async (payload: ILoginUser) => {
     };
 }
 
+const getMe = async (id: string) => {
+    const user = await prisma.user.findUniqueOrThrow({
+        where: { id },
+        omit: {
+            password: true
+        }
+    });
+
+    return user;
+}
+
 export const authService = {
     registerUser,
-    loginUser
+    loginUser,
+    getMe
 }
