@@ -1,1 +1,8 @@
+node_modules
+dist
+generated
+.env
+
 SRS.md
+CODEBASE.md
+.kilo
