@@ -1,8 +1,10 @@
 import bcrypt from "bcryptjs";
+import { SignOptions } from "jsonwebtoken";
 import { Role } from "../../../generated/prisma/enums";
 import config from "../../config";
 import { prisma } from "../../lib/prisma";
-import { IRegisterUser } from "./auth.interface";
+import { jwtUtils } from "../../utils/jwt";
+import { ILoginUser, IRegisterUser } from "./auth.interface";
 
 const registerUser = async (payload: IRegisterUser) => {
     const { name, email, password, role } = payload;
@@ -44,6 +46,49 @@ const registerUser = async (payload: IRegisterUser) => {
     return user;
 }
 
+const loginUser = async (payload: ILoginUser) => {
+    const { email, password } = payload;
+
+    const user = await prisma.user.findUniqueOrThrow({
+        where: { email }
+    });
+
+    if (user.activeStatus === "BLOCKED") {
+        throw new Error("Your account has been blocked. Please contact support.");
+    }
+
+    const isPasswordMatched = await bcrypt.compare(password, user.password);
+
+    if (!isPasswordMatched) {
+        throw new Error("Password is incorrect");
+    }
+
+    const jwtPayload = {
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        role: user.role
+    };
+
+    const accessToken = jwtUtils.createToken(
+        jwtPayload,
+        config.jwt_access_secret,
+        config.jwt_access_expires_in as SignOptions
+    );
+
+    const refreshToken = jwtUtils.createToken(
+        jwtPayload,
+        config.jwt_refresh_secret,
+        config.jwt_refresh_expires_in as SignOptions
+    );
+
+    return {
+        accessToken,
+        refreshToken
+    };
+}
+
 export const authService = {
-    registerUser
+    registerUser,
+    loginUser
 }
