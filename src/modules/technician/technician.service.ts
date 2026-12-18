@@ -137,8 +137,6 @@ const getAllTechnicians = async (query: any) => {
 
     const technicians = await prisma.technicianProfile.findMany({
         where: { AND: andConditions },
-        take: limit,
-        skip: skip,
         orderBy: {
             [sortBy]: sortOrder
         },
@@ -153,16 +151,34 @@ const getAllTechnicians = async (query: any) => {
                     category: true
                 }
             },
-            availabilities: true
+            availabilities: true,
+            reviews: {
+                select: {
+                    rating: true
+                }
+            }
         }
     });
 
-    const total = await prisma.technicianProfile.count({
-        where: { AND: andConditions }
+    let data = technicians.map((technician) => {
+        const ratings = technician.reviews.map((review) => review.rating);
+        const averageRating = ratings.length
+            ? ratings.reduce((sum, rating) => sum + rating, 0) / ratings.length
+            : 0;
+
+        return { ...technician, averageRating };
     });
 
+    if (query.minRating) {
+        const minRating = Number(query.minRating);
+        data = data.filter((technician) => technician.averageRating >= minRating);
+    }
+
+    const total = data.length;
+    const paginated = data.slice(skip, skip + limit);
+
     return {
-        data: technicians,
+        data: paginated,
         meta: {
             page: page,
             limit: limit,
@@ -186,11 +202,28 @@ const getTechnicianById = async (id: string) => {
                     category: true
                 }
             },
-            availabilities: true
+            availabilities: true,
+            reviews: {
+                include: {
+                    customer: {
+                        omit: {
+                            password: true
+                        }
+                    }
+                },
+                orderBy: {
+                    createdAt: "desc"
+                }
+            }
         }
     });
 
-    return technician;
+    const ratings = technician.reviews.map((review) => review.rating);
+    const averageRating = ratings.length
+        ? ratings.reduce((sum, rating) => sum + rating, 0) / ratings.length
+        : 0;
+
+    return { ...technician, averageRating };
 }
 
 export const technicianService = {

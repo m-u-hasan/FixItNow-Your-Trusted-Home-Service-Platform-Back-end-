@@ -7,6 +7,7 @@ import { notFound } from "./middlewares/notFound";
 import { authRoutes } from "./modules/auth/auth.route";
 import { bookingRoutes } from "./modules/booking/booking.route";
 import { categoryRoutes } from "./modules/category/category.route";
+import { reviewRoutes } from "./modules/review/review.route";
 import { serviceRoutes } from "./modules/service/service.route";
 import { technicianManageRoutes } from "./modules/technician/technician.manage.route";
 import { technicianRoutes } from "./modules/technician/technician.route";
@@ -33,6 +34,7 @@ app.use("/api/categories", categoryRoutes);
 app.use("/api/technician", technicianManageRoutes);
 app.use("/api/services", serviceRoutes);
 app.use("/api/technicians", technicianRoutes);
+app.use("/api/reviews", reviewRoutes);
 
 app.use(notFound);
 app.use(globalErrorHandler);
