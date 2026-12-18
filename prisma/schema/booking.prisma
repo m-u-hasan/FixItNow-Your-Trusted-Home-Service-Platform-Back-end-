@@ -17,6 +17,7 @@ model Booking {
   service   Service @relation(fields: [serviceId], references: [id])
 
   review Review?
+  payment Payment?
 
   @@index([customerId])
   @@index([technicianId])
