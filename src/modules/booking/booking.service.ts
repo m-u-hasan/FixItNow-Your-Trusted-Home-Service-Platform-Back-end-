@@ -1,3 +1,4 @@
+import { BookingStatus } from "../../../generated/prisma/enums";
 import { prisma } from "../../lib/prisma";
 import { ICreateBooking } from "./booking.interface";
 
@@ -121,8 +122,106 @@ const getBookingById = async (user: { id: string; role: string }, bookingId: str
     return booking;
 }
 
+const cancelBooking = async (customerId: string, bookingId: string) => {
+    const booking = await prisma.booking.findUniqueOrThrow({
+        where: { id: bookingId }
+    });
+
+    if (booking.customerId !== customerId) {
+        throw new Error("You are not allowed to cancel this booking");
+    }
+
+    if (booking.status === BookingStatus.IN_PROGRESS || booking.status === BookingStatus.COMPLETED) {
+        throw new Error("You can not cancel a booking that is already in progress or completed");
+    }
+
+    if (booking.status === BookingStatus.CANCELLED) {
+        throw new Error("This booking is already cancelled");
+    }
+
+    if (booking.status === BookingStatus.DECLINED) {
+        throw new Error("This booking is already declined");
+    }
+
+    const updated = await prisma.booking.update({
+        where: { id: bookingId },
+        data: { status: BookingStatus.CANCELLED },
+        include: bookingInclude
+    });
+
+    return updated;
+}
+
+const getTechnicianBookings = async (userId: string) => {
+    const profile = await prisma.technicianProfile.findUniqueOrThrow({
+        where: { userId }
+    });
+
+    const bookings = await prisma.booking.findMany({
+        where: { technicianId: profile.id },
+        orderBy: { createdAt: "desc" },
+        include: bookingInclude
+    });
+
+    return bookings;
+}
+
+const updateBookingStatusByTechnician = async (userId: string, bookingId: string, status: BookingStatus) => {
+    const allowedStatuses: BookingStatus[] = [
+        BookingStatus.ACCEPTED,
+        BookingStatus.DECLINED,
+        BookingStatus.IN_PROGRESS,
+        BookingStatus.COMPLETED
+    ];
+
+    if (!allowedStatuses.includes(status)) {
+        throw new Error("Invalid status update");
+    }
+
+    const profile = await prisma.technicianProfile.findUniqueOrThrow({
+        where: { userId }
+    });
+
+    const booking = await prisma.booking.findUniqueOrThrow({
+        where: { id: bookingId }
+    });
+
+    if (booking.technicianId !== profile.id) {
+        throw new Error("You are not allowed to update this booking");
+    }
+
+    if (status === BookingStatus.ACCEPTED || status === BookingStatus.DECLINED) {
+        if (booking.status !== BookingStatus.REQUESTED) {
+            throw new Error("Only a requested booking can be accepted or declined");
+        }
+    }
+
+    if (status === BookingStatus.IN_PROGRESS) {
+        if (booking.status !== BookingStatus.PAID) {
+            throw new Error("Only a paid booking can be marked as in progress");
+        }
+    }
+
+    if (status === BookingStatus.COMPLETED) {
+        if (booking.status !== BookingStatus.IN_PROGRESS) {
+            throw new Error("Only an in progress booking can be completed");
+        }
+    }
+
+    const updated = await prisma.booking.update({
+        where: { id: bookingId },
+        data: { status },
+        include: bookingInclude
+    });
+
+    return updated;
+}
+
 export const bookingService = {
     createBooking,
     getBookings,
-    getBookingById
+    getBookingById,
+    cancelBooking,
+    getTechnicianBookings,
+    updateBookingStatusByTechnician
 }

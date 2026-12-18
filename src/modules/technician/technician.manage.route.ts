@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { Role } from "../../../generated/prisma/enums";
 import { auth } from "../../middlewares/auth";
+import { bookingController } from "../booking/booking.controller";
 import { serviceController } from "../service/service.controller";
 import { technicianController } from "./technician.controller";
 
@@ -40,6 +41,18 @@ router.delete(
     "/services/:id",
     auth(Role.TECHNICIAN),
     serviceController.deleteService
+);
+
+router.get(
+    "/bookings",
+    auth(Role.TECHNICIAN),
+    bookingController.getTechnicianBookings
+);
+
+router.patch(
+    "/bookings/:id",
+    auth(Role.TECHNICIAN),
+    bookingController.updateBookingStatus
 );
 
 export const technicianManageRoutes = router;
