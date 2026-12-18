@@ -8,5 +8,7 @@ model User {
   createdAt    DateTime     @default(now())
   updatedAt    DateTime     @updatedAt
 
+  technicianProfile TechnicianProfile?
+
   @@map("users")
 }

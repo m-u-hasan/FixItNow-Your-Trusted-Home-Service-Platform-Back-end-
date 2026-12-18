@@ -1,0 +1,20 @@
+model Service {
+  id          String   @id @default(uuid())
+  title       String
+  description String
+  price       Int
+  location    String?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  technicianId String
+  technician   TechnicianProfile @relation(fields: [technicianId], references: [id], onDelete: Cascade)
+
+  categoryId String
+  category   Category @relation(fields: [categoryId], references: [id])
+
+  @@index([technicianId])
+  @@index([categoryId])
+  @@map("services")
+}
