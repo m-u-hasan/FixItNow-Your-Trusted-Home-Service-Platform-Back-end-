@@ -36,10 +36,22 @@ const registerUser = async (payload: IRegisterUser) => {
             name,
             email,
             password: hashedPassword,
-            role
+            role,
+            ...(role === Role.TECHNICIAN
+                ? {
+                    technicianProfile: {
+                        create: {
+                            skills: []
+                        }
+                    }
+                }
+                : {})
         },
         omit: {
             password: true
+        },
+        include: {
+            technicianProfile: true
         }
     });
 
@@ -93,6 +105,9 @@ const getMe = async (id: string) => {
         where: { id },
         omit: {
             password: true
+        },
+        include: {
+            technicianProfile: true
         }
     });
 
