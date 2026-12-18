@@ -12,6 +12,7 @@ model TechnicianProfile {
 
   availabilities Availability[]
   services       Service[]
+  bookings       Booking[]
 
   @@map("technician_profiles")
 }

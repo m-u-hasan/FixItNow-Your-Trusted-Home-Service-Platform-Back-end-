@@ -1,0 +1,22 @@
+model Booking {
+  id          String        @id @default(uuid())
+  scheduledAt DateTime
+  status      BookingStatus @default(REQUESTED)
+  price       Int
+  notes       String?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  customerId String
+  customer   User   @relation(fields: [customerId], references: [id])
+
+  technicianId String
+  technician   TechnicianProfile @relation(fields: [technicianId], references: [id])
+
+  serviceId String
+  service   Service @relation(fields: [serviceId], references: [id])
+
+  @@index([customerId])
+  @@index([technicianId])
+  @@map("bookings")
+}

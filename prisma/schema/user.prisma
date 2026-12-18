@@ -9,6 +9,7 @@ model User {
   updatedAt    DateTime     @updatedAt
 
   technicianProfile TechnicianProfile?
+  customerBookings  Booking[]
 
   @@map("users")
 }
