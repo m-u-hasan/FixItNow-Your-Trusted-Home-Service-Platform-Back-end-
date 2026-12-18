@@ -13,6 +13,7 @@ import { serviceRoutes } from "./modules/service/service.route";
 import { technicianManageRoutes } from "./modules/technician/technician.manage.route";
 import { technicianRoutes } from "./modules/technician/technician.route";
 import { userRoutes } from "./modules/user/user.route";
+import { paymentRouter } from "./modules/payment/payment.route";
 
 const app: Application = express();
 
@@ -37,6 +38,7 @@ app.use("/api/technician", technicianManageRoutes);
 app.use("/api/services", serviceRoutes);
 app.use("/api/technicians", technicianRoutes);
 app.use("/api/reviews", reviewRoutes);
+app.use("/api/payments", paymentRouter);
 
 app.use(notFound);
 app.use(globalErrorHandler);
