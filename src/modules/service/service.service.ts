@@ -98,7 +98,12 @@ const deleteService = async (userId: string, serviceId: string) => {
     const profile = await technicianService.getTechnicianProfileByUserId(userId);
 
     const existing = await prisma.service.findUnique({
-        where: { id: serviceId }
+        where: { id: serviceId },
+        include: {
+            _count: {
+                select: { bookings: true }
+            }
+        }
     });
 
     if (!existing) {
@@ -107,6 +112,10 @@ const deleteService = async (userId: string, serviceId: string) => {
 
     if (existing.technicianId !== profile.id) {
         throw new Error("You are not the owner of this service");
+    }
+
+    if (existing._count.bookings > 0) {
+        throw new Error("Can not delete a service that has bookings");
     }
 
     await prisma.service.delete({
