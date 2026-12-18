@@ -5,6 +5,7 @@ import config from "./config";
 import { globalErrorHandler } from "./middlewares/globalErrorHandler";
 import { notFound } from "./middlewares/notFound";
 import { authRoutes } from "./modules/auth/auth.route";
+import { adminRoutes } from "./modules/admin/admin.route";
 import { bookingRoutes } from "./modules/booking/booking.route";
 import { categoryRoutes } from "./modules/category/category.route";
 import { reviewRoutes } from "./modules/review/review.route";
@@ -30,6 +31,7 @@ app.get("/", (req: Request, res: Response) => {
 app.use("/api/auth", authRoutes);
 app.use("/api/users", userRoutes);
 app.use("/api/bookings", bookingRoutes);
+app.use("/api/admin", adminRoutes);
 app.use("/api/categories", categoryRoutes);
 app.use("/api/technician", technicianManageRoutes);
 app.use("/api/services", serviceRoutes);
