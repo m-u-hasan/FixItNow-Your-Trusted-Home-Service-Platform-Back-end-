@@ -1,46 +1,76 @@
+
 import { NextFunction, Request, Response } from "express";
 import httpStatus from "http-status";
 import { Prisma } from "../../generated/prisma/client";
 
-export const globalErrorHandler = (err: any, req: Request, res: Response, next: NextFunction) => {
-    console.log("Error : ", err);
+export const globalErrorHandler = (
+    err: any,
+    req: Request,
+    res: Response,
+    next: NextFunction
+) => {
+    console.error("Error:", err);
 
-    let statusCode;
-    let errorMessage = err.message || "Internal Server Error";
-    let errorName = err.name || "Internal Server Error";
+    let statusCode: number = err.statusCode || httpStatus.INTERNAL_SERVER_ERROR;
+    let errorMessage: string = err.message || "Internal Server Error";
+    let errorName: string = err.name || "InternalServerError";
 
+    // Prisma validation error
     if (err instanceof Prisma.PrismaClientValidationError) {
         statusCode = httpStatus.BAD_REQUEST;
-        errorMessage = "You have provided incorrect field type or missing fields"
-    } else if (err instanceof Prisma.PrismaClientKnownRequestError) {
-        if (err.code === "P2002") {
-            statusCode = httpStatus.BAD_REQUEST,
-                errorMessage = "Duplicate Key Error"
-        } else if (err.code === "P2003") {
-            statusCode = httpStatus.BAD_REQUEST,
-                errorMessage = "Foreign key constraint failed"
-        } else if (err.code === "P2025") {
-            statusCode = httpStatus.BAD_REQUEST,
-                errorMessage = "An operation failed because it depends on one or more records that were required but not found."
-        }
-    } else if (err instanceof Prisma.PrismaClientInitializationError) {
-        if (err.errorCode === "P1000") {
-            statusCode = httpStatus.UNAUTHORIZED;
-            errorMessage = "Authentication failed against database server. Please Check Your Credentials"
-        } else if (err.errorCode === "P1001") {
-            statusCode = httpStatus.BAD_REQUEST;
-            errorMessage = "Can't reach database server"
-        }
-    } else if (err instanceof Prisma.PrismaClientUnknownRequestError) {
-        statusCode = httpStatus.INTERNAL_SERVER_ERROR;
-        errorMessage = "Error occurred during query execution"
+        errorMessage = "Invalid input. Please check the provided data.";
     }
 
-    res.status(httpStatus.INTERNAL_SERVER_ERROR).json({
+    // Prisma known request error
+    else if (err instanceof Prisma.PrismaClientKnownRequestError) {
+        switch (err.code) {
+            case "P2002":
+                statusCode = httpStatus.CONFLICT;
+                errorMessage = "A record with this information already exists.";
+                break;
+
+            case "P2003":
+                statusCode = httpStatus.BAD_REQUEST;
+                errorMessage = "Foreign key constraint failed.";
+                break;
+
+            case "P2025":
+                statusCode = httpStatus.NOT_FOUND;
+                errorMessage = "Requested record was not found.";
+                break;
+
+            default:
+                statusCode = httpStatus.INTERNAL_SERVER_ERROR;
+                errorMessage = "A database error occurred.";
+        }
+    }
+
+    // Prisma initialization error
+    else if (err instanceof Prisma.PrismaClientInitializationError) {
+        statusCode = httpStatus.SERVICE_UNAVAILABLE;
+
+        if (err.errorCode === "P1000") {
+            errorMessage = "Database authentication failed.";
+        } else if (err.errorCode === "P1001") {
+            errorMessage = "Cannot connect to the database server.";
+        } else {
+            errorMessage = "Database connection failed.";
+        }
+    }
+
+    // Prisma unknown request error
+    else if (err instanceof Prisma.PrismaClientUnknownRequestError) {
+        statusCode = httpStatus.INTERNAL_SERVER_ERROR;
+        errorMessage = "An unexpected database error occurred.";
+    }
+
+    res.status(statusCode).json({
         success: false,
-        statusCode: statusCode || httpStatus.INTERNAL_SERVER_ERROR,
+        statusCode,
         name: errorName,
         message: errorMessage,
-        error: err.stack
-    })
-}
+        ...(process.env.NODE_ENV === "development" && {
+            error: err.stack
+        })
+    });
+};
