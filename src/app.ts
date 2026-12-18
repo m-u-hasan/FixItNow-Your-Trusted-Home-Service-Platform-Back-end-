@@ -13,7 +13,7 @@ import { serviceRoutes } from "./modules/service/service.route";
 import { technicianManageRoutes } from "./modules/technician/technician.manage.route";
 import { technicianRoutes } from "./modules/technician/technician.route";
 import { userRoutes } from "./modules/user/user.route";
-import { paymentRouter } from "./modules/payment/payment.route";
+import { paymentRouter, paymentWebhookHandler } from "./modules/payment/payment.route";
 
 const app: Application = express();
 
@@ -21,6 +21,10 @@ app.use(cors({
   origin: config.app_url,
   credentials: true
 }));
+
+// Stripe webhook needs raw body - must come before express.json()
+app.post("/api/payments/confirm", express.raw({ type: "application/json" }), paymentWebhookHandler);
+
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
