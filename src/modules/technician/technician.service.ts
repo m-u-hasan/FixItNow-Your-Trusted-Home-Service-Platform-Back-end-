@@ -84,8 +84,119 @@ const updateAvailability = async (userId: string, payload: IUpdateAvailability) 
     return result;
 }
 
+const getAllTechnicians = async (query: any) => {
+    const limit = query.limit ? Number(query.limit) : 10;
+    const page = query.page ? Number(query.page) : 1;
+    const skip = (page - 1) * limit;
+    const sortBy = query.sortBy ? query.sortBy : "createdAt";
+    const sortOrder = query.sortOrder ? query.sortOrder : "desc";
+
+    const andConditions: any[] = [];
+
+    if (query.search) {
+        andConditions.push({
+            OR: [
+                { user: { name: { contains: query.search, mode: "insensitive" } } },
+                { bio: { contains: query.search, mode: "insensitive" } },
+                { location: { contains: query.search, mode: "insensitive" } }
+            ]
+        });
+    }
+
+    if (query.location) {
+        andConditions.push({
+            location: { contains: query.location, mode: "insensitive" }
+        });
+    }
+
+    if (query.categoryId) {
+        andConditions.push({
+            services: {
+                some: { categoryId: query.categoryId }
+            }
+        });
+    }
+
+    if (query.minPrice || query.maxPrice) {
+        const priceFilter: any = {};
+
+        if (query.minPrice) {
+            priceFilter.gte = Number(query.minPrice);
+        }
+
+        if (query.maxPrice) {
+            priceFilter.lte = Number(query.maxPrice);
+        }
+
+        andConditions.push({
+            services: {
+                some: { price: priceFilter }
+            }
+        });
+    }
+
+    const technicians = await prisma.technicianProfile.findMany({
+        where: { AND: andConditions },
+        take: limit,
+        skip: skip,
+        orderBy: {
+            [sortBy]: sortOrder
+        },
+        include: {
+            user: {
+                omit: {
+                    password: true
+                }
+            },
+            services: {
+                include: {
+                    category: true
+                }
+            },
+            availabilities: true
+        }
+    });
+
+    const total = await prisma.technicianProfile.count({
+        where: { AND: andConditions }
+    });
+
+    return {
+        data: technicians,
+        meta: {
+            page: page,
+            limit: limit,
+            total: total,
+            totalPages: Math.ceil(total / limit)
+        }
+    };
+}
+
+const getTechnicianById = async (id: string) => {
+    const technician = await prisma.technicianProfile.findUniqueOrThrow({
+        where: { id },
+        include: {
+            user: {
+                omit: {
+                    password: true
+                }
+            },
+            services: {
+                include: {
+                    category: true
+                }
+            },
+            availabilities: true
+        }
+    });
+
+    return technician;
+}
+
 export const technicianService = {
     getTechnicianProfileByUserId,
     updateProfile,
-    updateAvailability
+    updateAvailability,
+    getAllTechnicians,
+    getTechnicianById
 }

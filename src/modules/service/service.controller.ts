@@ -58,9 +58,22 @@ const deleteService = catchAsync(async (req: Request, res: Response, next: NextF
     });
 });
 
+const getAllServices = catchAsync(async (req: Request, res: Response, next: NextFunction) => {
+    const result = await serviceService.getAllServices(req.query);
+
+    sendResponse(res, {
+        success: true,
+        statusCode: httpStatus.OK,
+        message: "Services fetched successfully",
+        data: result.data,
+        meta: result.meta
+    });
+});
+
 export const serviceController = {
     createService,
     getMyServices,
     updateService,
-    deleteService
+    deleteService,
+    getAllServices
 }

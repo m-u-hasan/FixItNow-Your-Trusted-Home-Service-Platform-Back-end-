@@ -114,9 +114,90 @@ const deleteService = async (userId: string, serviceId: string) => {
     });
 }
 
+const getAllServices = async (query: any) => {
+    const limit = query.limit ? Number(query.limit) : 10;
+    const page = query.page ? Number(query.page) : 1;
+    const skip = (page - 1) * limit;
+    const sortBy = query.sortBy ? query.sortBy : "createdAt";
+    const sortOrder = query.sortOrder ? query.sortOrder : "desc";
+
+    const andConditions: any[] = [];
+
+    if (query.search) {
+        andConditions.push({
+            OR: [
+                { title: { contains: query.search, mode: "insensitive" } },
+                { description: { contains: query.search, mode: "insensitive" } }
+            ]
+        });
+    }
+
+    if (query.categoryId) {
+        andConditions.push({ categoryId: query.categoryId });
+    }
+
+    if (query.location) {
+        andConditions.push({
+            location: { contains: query.location, mode: "insensitive" }
+        });
+    }
+
+    if (query.minPrice || query.maxPrice) {
+        const priceFilter: any = {};
+
+        if (query.minPrice) {
+            priceFilter.gte = Number(query.minPrice);
+        }
+
+        if (query.maxPrice) {
+            priceFilter.lte = Number(query.maxPrice);
+        }
+
+        andConditions.push({ price: priceFilter });
+    }
+
+    andConditions.push({ isActive: true });
+
+    const services = await prisma.service.findMany({
+        where: { AND: andConditions },
+        take: limit,
+        skip: skip,
+        orderBy: {
+            [sortBy]: sortOrder
+        },
+        include: {
+            category: true,
+            technician: {
+                include: {
+                    user: {
+                        omit: {
+                            password: true
+                        }
+                    }
+                }
+            }
+        }
+    });
+
+    const total = await prisma.service.count({
+        where: { AND: andConditions }
+    });
+
+    return {
+        data: services,
+        meta: {
+            page: page,
+            limit: limit,
+            total: total,
+            totalPages: Math.ceil(total / limit)
+        }
+    };
+}
+
 export const serviceService = {
     createService,
     getMyServices,
     updateService,
-    deleteService
+    deleteService,
+    getAllServices
 }

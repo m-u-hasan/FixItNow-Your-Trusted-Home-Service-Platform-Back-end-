@@ -30,7 +30,34 @@ const updateAvailability = catchAsync(async (req: Request, res: Response, next: 
     });
 });
 
+const getAllTechnicians = catchAsync(async (req: Request, res: Response, next: NextFunction) => {
+    const result = await technicianService.getAllTechnicians(req.query);
+
+    sendResponse(res, {
+        success: true,
+        statusCode: httpStatus.OK,
+        message: "Technicians fetched successfully",
+        data: result.data,
+        meta: result.meta
+    });
+});
+
+const getTechnicianById = catchAsync(async (req: Request, res: Response, next: NextFunction) => {
+    const id = req.params.id as string;
+
+    const result = await technicianService.getTechnicianById(id);
+
+    sendResponse(res, {
+        success: true,
+        statusCode: httpStatus.OK,
+        message: "Technician fetched successfully",
+        data: result
+    });
+});
+
 export const technicianController = {
     updateProfile,
-    updateAvailability
+    updateAvailability,
+    getAllTechnicians,
+    getTechnicianById
 }

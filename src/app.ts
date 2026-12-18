@@ -6,7 +6,9 @@ import { globalErrorHandler } from "./middlewares/globalErrorHandler";
 import { notFound } from "./middlewares/notFound";
 import { authRoutes } from "./modules/auth/auth.route";
 import { categoryRoutes } from "./modules/category/category.route";
+import { serviceRoutes } from "./modules/service/service.route";
 import { technicianManageRoutes } from "./modules/technician/technician.manage.route";
+import { technicianRoutes } from "./modules/technician/technician.route";
 import { userRoutes } from "./modules/user/user.route";
 
 const app: Application = express();
@@ -27,6 +29,8 @@ app.use("/api/auth", authRoutes);
 app.use("/api/users", userRoutes);
 app.use("/api/categories", categoryRoutes);
 app.use("/api/technician", technicianManageRoutes);
+app.use("/api/services", serviceRoutes);
+app.use("/api/technicians", technicianRoutes);
 
 app.use(notFound);
 app.use(globalErrorHandler);
